@@ -243,7 +243,7 @@ export default function Board() {
         </span>
       </header>
 
-      <main className="board">
+      <main className="board task-board">
         <div className="board-heading">
           <div>
             <h1>My board</h1>
@@ -310,7 +310,7 @@ export default function Board() {
                 </div>
 
                 {columnTasks.length > 0 ? (
-                  <ul className="task-list">
+                  <ul className="task-list" aria-label={`${column.title} tasks`} tabIndex={0}>
                     {columnTasks.map((task) => (
                       <li
                         key={task.id}
