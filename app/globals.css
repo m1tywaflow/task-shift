@@ -14,9 +14,9 @@
   --surface: #252525;
   --raised: #353535;
   --control: #1d1d1d;
-  --status-todo: #a9a9a9;
-  --status-active: #c8c8c8;
-  --status-done: #e9e9e9;
+  --status-todo: #c5c6ce;
+  --status-active: #f3c477;
+  --status-done: #8cdeb4;
   --danger: #ffa9a6;
 }
 
@@ -245,7 +245,7 @@ button:disabled { cursor: default; opacity: .58; }
   border-top: 3px solid var(--column-accent);
   border-radius: 13px;
   background:
-    radial-gradient(ellipse at 92% 6%, color-mix(in srgb, var(--column-accent) 15%, transparent), transparent 65%),
+    radial-gradient(ellipse at 92% 6%, color-mix(in srgb, var(--column-accent) 8%, transparent), transparent 65%),
     #161616b3;
   transition: background-color .15s, border-color .15s;
 }
@@ -260,7 +260,7 @@ button:disabled { cursor: default; opacity: .58; }
 }
 
 .column-heading { display: flex; align-items: center; gap: 11px; padding-inline: 4px; margin-bottom: 16px; }
-.column-dot { width: 10px; height: 10px; flex: none; border-radius: 50%; background: var(--column-accent); }
+.column-heading .status-icon { width: 18px; height: 18px; flex: none; color: var(--column-accent); }
 .column-heading h2 { font-size: clamp(17px, 1.48vw, 21px); line-height: 1.35; letter-spacing: -.029em; font-weight: 700; }
 .task-count {
   margin-left: auto;
@@ -320,7 +320,7 @@ button:disabled { cursor: default; opacity: .58; }
   border-radius: 10px;
 }
 .task-card {
-  --glass-tint: color-mix(in srgb, var(--column-accent) 15%, transparent);
+  --glass-tint: color-mix(in srgb, var(--column-accent) 9%, transparent);
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: start;
@@ -420,31 +420,48 @@ button:disabled { cursor: default; opacity: .58; }
 }
 .status-option input:focus-visible + .status-segment { outline: 2px solid var(--status-color); outline-offset: 1px; }
 
-.status-picker-compact {
+.card-status {
+  position: relative;
   grid-column: 2 / -1;
   justify-self: start;
-  margin-top: 0;
+  max-width: 100%;
+  color: var(--status-color);
 }
-.status-picker-compact .status-options {
-  display: flex;
-  gap: 2px;
-  padding: 3px;
-  border-color: #ffffff25;
-  border-radius: 999px;
-  background: #1010108c;
+
+.card-status svg, .card-status::after {
+  position: absolute;
+  top: 50%;
+  pointer-events: none;
 }
-.status-picker-compact .status-segment {
-  min-width: 29px;
-  min-height: 31px;
-  padding: 0;
-  border-radius: 999px;
+.card-status svg { left: 8px; width: 16px; height: 16px; transform: translateY(-50%); }
+.card-status::after {
+  right: 10px;
+  width: 6px;
+  height: 6px;
+  border-right: 1.5px solid;
+  border-bottom: 1.5px solid;
+  transform: translateY(-70%) rotate(45deg);
+  content: "";
+}
+.card-status select {
+  display: block;
+  appearance: none;
+  field-sizing: content;
+  max-width: 100%;
+  min-height: 30px;
+  padding: 3px 24px 3px 29px;
+  border: 1px solid color-mix(in srgb, currentColor 32%, transparent);
+  border-radius: 7px;
+  background: color-mix(in srgb, currentColor 10%, var(--control));
+  color: inherit;
   font-size: 12px;
+  font-weight: 650;
 }
-.status-picker-compact .status-segment svg { width: 16px; height: 16px; }
-.status-picker-compact input:checked + .status-segment { padding-inline: 8px; }
+.card-status select:hover { background: color-mix(in srgb, currentColor 18%, var(--control)); }
+.card-status option { background: var(--control); color: var(--ink); }
 
 @media (pointer: coarse) {
-  .status-picker-compact .status-segment { min-width: 44px; min-height: 44px; }
+  .card-status select { min-height: 44px; }
 }
 
 .task-dialog {
@@ -542,7 +559,7 @@ button:disabled { cursor: default; opacity: .58; }
 }
 
 @media (max-width: 440px) {
-  .status-picker:not(.status-picker-compact) .status-segment {
+  .status-picker .status-segment {
     flex-direction: column;
     gap: 3px;
     min-height: 51px;

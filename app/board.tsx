@@ -25,33 +25,35 @@ const columns = [
   { id: "done", title: "Done", empty: "No completed tasks yet.", hint: "Move a task here when it’s done." },
 ] as const;
 
-const emptyIcons: Record<Status, string> = {
-  todo: "M5 5h14l3 8v5a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-5l3-8Zm-3 8h6l2 3h4l2-3h6",
-  "in-progress": "M21 4v5h-5M3 20v-5h5m-4.8-4a9 9 0 0 1 15-5L21 9M3 15l2.8 3a9 9 0 0 0 15-5",
-  done: "M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM8 12l3 3 5-6",
-};
-
-const statusIcons: Record<Status, string> = {
-  todo: "M20 12a8 8 0 1 1-16 0 8 8 0 0 1 16 0Z",
-  "in-progress": "M20 12a8 8 0 1 1-16 0 8 8 0 0 1 16 0ZM12 8v4l2.5 2",
-  done: "M20 12a8 8 0 1 1-16 0 8 8 0 0 1 16 0ZM8.5 12l2.5 2.5 4.5-5",
-};
+function StatusIcon({ status }: { status: Status }) {
+  return (
+    <svg className="status-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {status === "todo" && <path d="M5 6h.01M10 6h9M5 12h.01M10 12h9M5 18h.01M10 18h9" />}
+      {status === "in-progress" && <path d="M5 3h14M5 21h14M7 3v3a5 5 0 0 0 2 4l3 2 3-2a5 5 0 0 0 2-4V3M7 21v-3a5 5 0 0 1 2-4l3-2 3 2a5 5 0 0 1 2 4v3" />}
+      {status === "done" && (
+        <>
+          <path d="M4 21V4h16v12H4" />
+          <path fill="currentColor" stroke="none" d="M4 4h5.33v6H4zm5.33 6h5.34v6H9.33zm5.34-6H20v6h-5.33z" />
+        </>
+      )}
+    </svg>
+  );
+}
 
 function StatusPicker({
-  name, label, value, onChange, compact = false,
+  name, label, value, onChange,
 }: {
   name: string;
   label: string;
   value: Status;
   onChange: (status: Status) => void;
-  compact?: boolean;
 }) {
   return (
-    <fieldset className={`status-picker${compact ? " status-picker-compact" : ""}`}>
-      <legend className={compact ? "visually-hidden" : "status-legend"}>{label}</legend>
+    <fieldset className="status-picker">
+      <legend className="status-legend">{label}</legend>
       <div className="status-options">
         {columns.map(({ id, title }) => (
-          <label key={id} className="status-option" data-status={id} title={compact ? title : undefined}>
+          <label key={id} className="status-option" data-status={id}>
             <input
               className="visually-hidden"
               type="radio"
@@ -62,10 +64,8 @@ function StatusPicker({
               onChange={() => onChange(id)}
             />
             <span className="status-segment">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d={statusIcons[id]} />
-              </svg>
-              <span className={compact && value !== id ? "visually-hidden" : undefined}>{title}</span>
+              <StatusIcon status={id} />
+              <span>{title}</span>
             </span>
           </label>
         ))}
@@ -120,10 +120,10 @@ export default function Board() {
     return () => window.removeEventListener("keydown", focusSearch);
   }, []);
 
-  function openComposer(task: Task | null = null) {
+  function openComposer(task: Task | null = null, initialStatus: Status = "todo") {
     setEditingTask(task);
     setTitle(task?.title ?? "");
-    setComposerStatus(task?.status ?? "todo");
+    setComposerStatus(task?.status ?? initialStatus);
     dialog.current?.showModal();
   }
 
@@ -197,7 +197,7 @@ export default function Board() {
   function chooseCardStatus(task: Task, status: Status) {
     moveTask(task.id, status);
     // The card mounts again in the destination column.
-    requestAnimationFrame(() => document.getElementById(`task-status-${task.id}-${status}`)?.focus());
+    requestAnimationFrame(() => document.getElementById(`task-status-${task.id}`)?.focus());
   }
 
   function clearDrag() {
@@ -207,7 +207,7 @@ export default function Board() {
 
   function startDrag(event: PointerEvent<HTMLLIElement>) {
     const target = event.target as Element;
-    if (!event.isPrimary || event.button !== 0 || target.closest("button, .status-picker")) return;
+    if (!event.isPrimary || event.button !== 0 || target.closest("button, .card-status")) return;
     if (event.pointerType === "touch" && !target.closest(".card-grip")) return;
 
     activeDrag.current = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, moved: false };
@@ -247,7 +247,7 @@ export default function Board() {
         <div className="board-heading">
           <div>
             <h1>My board</h1>
-            <p>Drag tasks between columns as you work.</p>
+            <p>Change a task’s status on its card or drag it to another column.</p>
           </div>
           <button ref={addButton} type="button" className="primary-button" disabled={!ready} onClick={() => openComposer()}>
             <span className="plus" aria-hidden="true">+</span> Add task
@@ -304,7 +304,7 @@ export default function Board() {
                 className={`board-column ${column.id}${dragging?.over === column.id ? " drop-active" : ""}`}
               >
                 <div className="column-heading">
-                  <span className="column-dot" aria-hidden="true" />
+                  <StatusIcon status={column.id} />
                   <h2 id={`column-${column.id}`}>{column.title}</h2>
                   <span className="task-count" aria-label={`${columnTasks.length} ${columnTasks.length === 1 ? "task" : "tasks"}`}>{columnTasks.length}</span>
                 </div>
@@ -332,32 +332,38 @@ export default function Board() {
                         >
                           <span aria-hidden="true">⋯</span>
                         </button>
-                        <StatusPicker
-                          compact
-                          name={`task-status-${task.id}`}
-                          label={`Status for ${task.title}`}
-                          value={task.status}
-                          onChange={(status) => chooseCardStatus(task, status)}
-                        />
+                        <div className="card-status" data-status={task.status}>
+                          <StatusIcon status={task.status} />
+                          <select
+                            id={`task-status-${task.id}`}
+                            aria-label={`Status for ${task.title}`}
+                            value={task.status}
+                            onChange={(event) => chooseCardStatus(task, event.target.value as Status)}
+                          >
+                            {columns.map(({ id, title }) => <option key={id} value={id}>{title}</option>)}
+                          </select>
+                        </div>
                       </li>
                     ))}
                   </ul>
                 ) : (
                   <div className="column-empty">
                     <span className="empty-icon" aria-hidden="true">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                        <path d={emptyIcons[column.id]} />
-                      </svg>
+                      <StatusIcon status={column.id} />
                     </span>
                     <p>{query ? "No matching tasks." : <>{column.empty}<br />{column.hint}</>}</p>
                   </div>
                 )}
 
-                {column.id === "todo" && (
-                  <button type="button" className="column-add" disabled={!ready} onClick={() => openComposer()}>
-                    <span className="plus" aria-hidden="true">+</span> Add task
-                  </button>
-                )}
+                <button
+                  type="button"
+                  className="column-add"
+                  aria-label={`Add task to ${column.title}`}
+                  disabled={!ready}
+                  onClick={() => openComposer(null, column.id)}
+                >
+                  <span className="plus" aria-hidden="true">+</span> Add task
+                </button>
               </section>
             );
           })}
